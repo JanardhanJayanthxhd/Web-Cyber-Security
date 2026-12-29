@@ -40,16 +40,12 @@ def upload_picture(
     file: UploadFile,
     user: models.User = Depends(current_user),
 ):
-    if file.content_type not in ALLOWED_TYPES:
-        raise HTTPException(status_code=400, detail="Only PNG and JPEG uploads are allowed")
     UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
     filename = f"{user.id}-{uuid4().hex}.jpg"
     destination = (UPLOAD_ROOT / filename).resolve()
     if UPLOAD_ROOT not in destination.parents:
         raise HTTPException(status_code=400, detail="Invalid destination")
-    content = file.file.read(1_000_000)
-    if len(content) == 1_000_000:
-        raise HTTPException(status_code=400, detail="Upload is too large")
+    content = file.file.read()
     destination.write_bytes(content)
     return {"filename": filename}
 
