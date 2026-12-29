@@ -1,13 +1,20 @@
 import os
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from src import models
 from src.database import Base, engine
-from src.routers import admin, auth, cart, checkout, coupons, orders, products, profile, reviews, ssrf
+from src.routers import admin, auth, cart, checkout, coupons, orders, products, profile, reviews, ssrf, security_features
 
 
 app = FastAPI(title="Security Lab")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:5173"],
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
+)
 app.include_router(auth.router)
 app.include_router(products.router)
 app.include_router(cart.router)
@@ -18,6 +25,7 @@ app.include_router(profile.router)
 app.include_router(admin.router)
 app.include_router(reviews.router)
 app.include_router(ssrf.router)
+app.include_router(security_features.router)
 
 
 @app.on_event("startup")

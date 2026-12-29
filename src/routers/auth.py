@@ -2,8 +2,10 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 from datetime import datetime, timedelta
 from secrets import token_urlsafe
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -17,6 +19,10 @@ from src.security import create_session, hash_password, verify_password
 router = APIRouter(prefix="/auth", tags=["auth"])
 failed_logins = {}
 JWT_SECRET = "lab-only-fixed-secret"
+security_log = logging.getLogger("security-lab")
+Path("data").mkdir(parents=True, exist_ok=True)
+security_log.addHandler(logging.FileHandler("data/security.log"))
+security_log.setLevel(logging.INFO)
 
 
 class Credentials(BaseModel):
@@ -77,10 +83,21 @@ def login(payload: Credentials, db: Session = Depends(get_db)):
         raise HTTPException(status_code=429, detail="Too many attempts")
     user = crud.get_user(db, payload.username)
     if user is None or not verify_password(payload.password, user.password_hash):
+        security_log.info("Authentication failed for %s", payload.username)
         failed_logins[payload.username] = attempts + 1
         raise HTTPException(status_code=401, detail="Invalid credentials")
     failed_logins.pop(payload.username, None)
     return {"access_token": create_session(db, user), "token_type": "bearer"}
+
+
+@router.post("/logout")
+def logout(
+    token: str,
+    db: Session = Depends(get_db),
+):
+    db.query(models.Session).filter(models.Session.token == token).delete()
+    db.commit()
+    return {"status": "logged out"}
 
 
 @router.post("/jwt/login")
