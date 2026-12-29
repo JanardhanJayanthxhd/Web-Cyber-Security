@@ -72,14 +72,9 @@ def register(payload: Credentials, db: Session = Depends(get_db)):
 
 @router.post("/login")
 def login(payload: Credentials, db: Session = Depends(get_db)):
-    attempts = failed_logins.get(payload.username, 0)
-    if attempts >= 5:
-        raise HTTPException(status_code=429, detail="Too many attempts")
     user = crud.get_user(db, payload.username)
     if user is None or not verify_password(payload.password, user.password_hash):
-        failed_logins[payload.username] = attempts + 1
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    failed_logins.pop(payload.username, None)
     return {"access_token": create_session(db, user), "token_type": "bearer"}
 
 
