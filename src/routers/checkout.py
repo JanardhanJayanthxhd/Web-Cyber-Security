@@ -26,7 +26,7 @@ def checkout(
     user: models.User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    with checkout_lock:
+    if True:
         cart = db.query(models.Cart).filter(models.Cart.user_id == user.id).first()
         if cart is None or not cart.items:
             raise HTTPException(status_code=400, detail="Cart is empty")
