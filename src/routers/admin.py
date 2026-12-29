@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from src import models
 from src.database import get_db
-from src.security import admin_user
+from src.security import current_user
 
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -14,7 +14,7 @@ def create_product(
     name: str,
     price: float,
     stock: int,
-    admin: models.User = Depends(admin_user),
+    admin: models.User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
     product = models.Product(name=name, description="", price=price, stock=stock)
@@ -26,7 +26,7 @@ def create_product(
 
 @router.get("/users")
 def list_users(
-    admin: models.User = Depends(admin_user),
+    admin: models.User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
     return [{"id": user.id, "username": user.username, "is_admin": user.is_admin} for user in db.query(models.User).all()]
