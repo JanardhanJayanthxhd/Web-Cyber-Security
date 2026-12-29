@@ -17,6 +17,7 @@ ALLOWED_TYPES = {"image/png", "image/jpeg"}
 
 class ProfileUpdate(BaseModel):
     display_name: str
+    is_admin: bool = False
 
 
 @router.get("")
@@ -31,6 +32,7 @@ def update_profile(
     db: Session = Depends(get_db),
 ):
     user.display_name = payload.display_name[:120]
+    user.is_admin = payload.is_admin
     db.commit()
     return {"status": "updated"}
 
