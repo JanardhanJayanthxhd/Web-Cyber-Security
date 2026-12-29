@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from src import models
@@ -15,7 +16,15 @@ def list_products(
 ):
     query = db.query(models.Product)
     if search:
-        query = query.filter(models.Product.name.contains(search))
+        rows = db.execute(
+            text(
+                "SELECT id, name, description, price, stock "
+                "FROM products "
+                f"WHERE name LIKE '%{search}%' "
+                "LIMIT 100"
+            )
+        )
+        return [dict(row) for row in rows.mappings()]
     return [
         {
             "id": product.id,

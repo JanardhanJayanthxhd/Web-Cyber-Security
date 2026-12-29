@@ -1,33 +1,48 @@
-# Lab 01: SQL Injection
+# Lab 01: SQL injection
 
 ## Scenario
-A vulnerable endpoint allows users to input a product ID. The application constructs SQL queries by concatenating user input, enabling injection attacks.
+The product search endpoint accepts text that is later used in a database query.
+Try to make the search return records that do not match the supplied text.
 
-## How to Reproduce
-1. Register as a normal user.
-2. Log in.
-3. Access the product detail page with ID parameter.
-4. Inject a malicious payload to make the query return all products.
+## How to reproduce
 
-## STRIDE Category
-Injection
+1. Start the app.
+2. Call `GET /products?search=%27%20OR%201%3D1%20--`.
+3. Observe whether unrelated products are returned.
 
-## OWASP 2025 Category
-A03: Injection
+```bash
+pytest tests/security/test_01_sql_injection.py
+```
 
-## What "Fixed" Means
-The application should use parameterized queries or an ORM that automatically handles quoting, preventing injection.
+## STRIDE category
 
-## Hints
+Tampering.
+
+## OWASP 2025 category
+
+Injection.
+
+## What fixed means
+
+The endpoint accepts ordinary search text only and always returns only products whose names match that text. The database receives user input separately from query structure.
+
 <details>
 <summary>Hint 1</summary>
-Use prepared statements with placeholders.
+
+Compare how the search text is placed into the SQL statement with how ordinary values are handled elsewhere in the application.
+
 </details>
+
 <details>
 <summary>Hint 2</summary>
-Never concatenate user input directly into SQL strings.
+
+Database query structure should be fixed before user input is introduced.
+
 </details>
+
 <details>
 <summary>Hint 3</summary>
-Validate and sanitize input, but the primary defense is parameterization.
+
+Look for a query API that binds values as parameters instead of assembling SQL text.
+
 </details>
