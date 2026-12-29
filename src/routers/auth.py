@@ -95,8 +95,6 @@ def logout(
     token: str,
     db: Session = Depends(get_db),
 ):
-    db.query(models.Session).filter(models.Session.token == token).delete()
-    db.commit()
     return {"status": "logged out"}
 
 
