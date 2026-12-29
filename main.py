@@ -1,0 +1,66 @@
+import os
+
+from fastapi import FastAPI
+
+from src import models
+from src.database import Base, engine
+from src.routers import admin, auth, cart, checkout, coupons, orders, products, profile
+
+
+app = FastAPI(title="Security Lab")
+app.include_router(auth.router)
+app.include_router(products.router)
+app.include_router(cart.router)
+app.include_router(checkout.router)
+app.include_router(coupons.router)
+app.include_router(orders.router)
+app.include_router(profile.router)
+app.include_router(admin.router)
+
+
+@app.on_event("startup")
+def startup():
+    Base.metadata.create_all(bind=engine)
+    seed_database()
+
+
+def seed_database():
+    from src.security import hash_password
+    from src.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        if db.query(models.Product).count() == 0:
+            db.add_all(
+                [
+                    models.Product(name="Blue Mug", description="A fake blue mug", price=12.5, stock=20),
+                    models.Product(name="USB Cable", description="A fake USB cable", price=8.0, stock=30),
+                ]
+            )
+        if db.query(models.Coupon).count() == 0:
+            db.add(models.Coupon(code="WELCOME10", percent_off=10, active=True))
+        if db.query(models.User).filter(models.User.username == "admin").first() is None:
+            db.add(
+                models.User(
+                    username="admin",
+                    password_hash=hash_password("Admin!Pass123"),
+                    display_name="Lab Admin",
+                    is_admin=True,
+                )
+            )
+        db.commit()
+    finally:
+        db.close()
+
+
+def require_local_host(host: str) -> None:
+    if host not in {"127.0.0.1", "localhost"}:
+        raise RuntimeError("Security Lab refuses to bind outside 127.0.0.1")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    host = os.getenv("SECURITY_LAB_HOST", "127.0.0.1")
+    require_local_host(host)
+    uvicorn.run(app, host=host, port=8000)

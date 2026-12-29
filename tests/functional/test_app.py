@@ -1,0 +1,49 @@
+def test_register_login_and_profile(client):
+    registration = client.post(
+        "/auth/register",
+        json={"username": "shopper", "password": "CorrectHorseBattery!"},
+    )
+    assert registration.status_code == 201
+
+    login = client.post(
+        "/auth/login",
+        json={"username": "shopper", "password": "CorrectHorseBattery!"},
+    )
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    profile = client.get("/profile", headers=headers)
+    assert profile.status_code == 200
+    assert profile.json()["username"] == "shopper"
+
+
+def test_cart_and_checkout(client, auth_headers):
+    products = client.get("/products").json()
+    product_id = products[0]["id"]
+    add = client.post(
+        "/cart/items",
+        headers=auth_headers,
+        json={"product_id": product_id, "quantity": 1},
+    )
+    assert add.status_code == 200
+
+    cart = client.get("/cart", headers=auth_headers)
+    assert cart.status_code == 200
+    assert cart.json()[0]["product_id"] == product_id
+
+    order = client.post(
+        "/checkout",
+        headers=auth_headers,
+        json={"coupon_code": "WELCOME10"},
+    )
+    assert order.status_code == 200
+    assert order.json()["total"] > 0
+
+    orders = client.get("/orders", headers=auth_headers)
+    assert orders.status_code == 200
+    assert len(orders.json()) == 1
+
+
+def test_admin_routes_require_admin_role(client, auth_headers):
+    response = client.get("/admin/users", headers=auth_headers)
+    assert response.status_code == 403
