@@ -1,3 +1,3 @@
-from . import admin, auth, cart, checkout, coupons, orders, products, profile
+from . import admin, auth, cart, checkout, coupons, orders, products, profile, reviews
 
-__all__ = ["admin", "auth", "cart", "checkout", "coupons", "orders", "products", "profile"]
+__all__ = ["admin", "auth", "cart", "checkout", "coupons", "orders", "products", "profile", "reviews"]

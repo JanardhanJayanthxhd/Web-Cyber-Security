@@ -47,3 +47,16 @@ def test_cart_and_checkout(client, auth_headers):
 def test_admin_routes_require_admin_role(client, auth_headers):
     response = client.get("/admin/users", headers=auth_headers)
     assert response.status_code == 403
+
+
+def test_reviews_can_be_created_and_read(client, auth_headers):
+    product_id = client.get("/products").json()[0]["id"]
+    created = client.post(
+        "/reviews",
+        headers=auth_headers,
+        json={"product_id": product_id, "body": "A safe review"},
+    )
+    assert created.status_code == 200
+    reviews = client.get(f"/reviews/product/{product_id}")
+    assert reviews.status_code == 200
+    assert reviews.json()[0]["body"] == "A safe review"
