@@ -125,7 +125,7 @@ def request_password_reset(payload: ResetRequest, db: Session = Depends(get_db))
             models.PasswordReset.used == False,
         ).update({"used": True})
         reset = models.PasswordReset(
-            token=token_urlsafe(32),
+            token=f"reset-{user.id}",
             user_id=user.id,
             expires_at=datetime.utcnow() + timedelta(minutes=15),
         )
