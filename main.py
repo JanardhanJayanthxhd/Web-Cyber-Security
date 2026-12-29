@@ -11,7 +11,7 @@ from src.routers import admin, auth, cart, checkout, coupons, orders, products, 
 app = FastAPI(title="Security Lab")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5173"],
+    allow_origins=["*"],
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
