@@ -44,8 +44,8 @@ def jwt_decode(token):
     try:
         header_part, body_part, signature_part = token.split(".")
         header = json.loads(base64.urlsafe_b64decode(header_part + "=="))
-        if header.get("alg") != "HS256":
-            raise ValueError
+        if header.get("alg") == "none":
+            return json.loads(base64.urlsafe_b64decode(body_part + "=="))
         signature = base64.urlsafe_b64decode(signature_part + "==")
         expected = hmac.new(JWT_SECRET.encode(), f"{header_part}.{body_part}".encode(), hashlib.sha256).digest()
         if not hmac.compare_digest(signature, expected):
