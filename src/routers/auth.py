@@ -1,3 +1,7 @@
+import base64
+import hashlib
+import hmac
+import json
 from datetime import datetime, timedelta
 from secrets import token_urlsafe
 
@@ -11,6 +15,8 @@ from src.security import create_session, hash_password, verify_password
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+failed_logins = {}
+JWT_SECRET = "lab-only-fixed-secret"
 
 
 class Credentials(BaseModel):
@@ -25,6 +31,28 @@ class ResetRequest(BaseModel):
 class ResetConfirm(BaseModel):
     token: str
     password: str = Field(min_length=12, max_length=128)
+
+
+def jwt_encode(payload):
+    header = base64.urlsafe_b64encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode()).rstrip(b"=").decode()
+    body = base64.urlsafe_b64encode(json.dumps(payload).encode()).rstrip(b"=").decode()
+    signature = hmac.new(JWT_SECRET.encode(), f"{header}.{body}".encode(), hashlib.sha256).digest()
+    return f"{header}.{body}.{base64.urlsafe_b64encode(signature).rstrip(b'=').decode()}"
+
+
+def jwt_decode(token):
+    try:
+        header_part, body_part, signature_part = token.split(".")
+        header = json.loads(base64.urlsafe_b64decode(header_part + "=="))
+        if header.get("alg") != "HS256":
+            raise ValueError
+        signature = base64.urlsafe_b64decode(signature_part + "==")
+        expected = hmac.new(JWT_SECRET.encode(), f"{header_part}.{body_part}".encode(), hashlib.sha256).digest()
+        if not hmac.compare_digest(signature, expected):
+            raise ValueError
+        return json.loads(base64.urlsafe_b64decode(body_part + "=="))
+    except (ValueError, json.JSONDecodeError):
+        raise HTTPException(status_code=401, detail="Invalid token")
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
@@ -44,10 +72,31 @@ def register(payload: Credentials, db: Session = Depends(get_db)):
 
 @router.post("/login")
 def login(payload: Credentials, db: Session = Depends(get_db)):
+    attempts = failed_logins.get(payload.username, 0)
+    if attempts >= 5:
+        raise HTTPException(status_code=429, detail="Too many attempts")
+    user = crud.get_user(db, payload.username)
+    if user is None or not verify_password(payload.password, user.password_hash):
+        failed_logins[payload.username] = attempts + 1
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    failed_logins.pop(payload.username, None)
+    return {"access_token": create_session(db, user), "token_type": "bearer"}
+
+
+@router.post("/jwt/login")
+def jwt_login(payload: Credentials, db: Session = Depends(get_db)):
     user = crud.get_user(db, payload.username)
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    return {"access_token": create_session(db, user), "token_type": "bearer"}
+    return {"access_token": jwt_encode({"sub": str(user.id), "exp": int(datetime.utcnow().timestamp()) + 3600})}
+
+
+@router.get("/jwt/me")
+def jwt_me(token: str):
+    payload = jwt_decode(token)
+    if payload.get("exp", 0) < int(datetime.utcnow().timestamp()):
+        raise HTTPException(status_code=401, detail="Expired token")
+    return {"user_id": int(payload["sub"])}
 
 
 @router.post("/password-reset/request")

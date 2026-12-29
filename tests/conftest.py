@@ -40,9 +40,11 @@ def client(tmp_path):
             db.close()
 
     app.dependency_overrides[production_get_db] = override_get_db
+    app.state.test_session_factory = TestingSessionLocal
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+    app.state.test_session_factory = None
     Base.metadata.drop_all(bind=engine)
 
 
