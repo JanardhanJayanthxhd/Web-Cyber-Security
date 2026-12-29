@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from src import models
 from src.database import Base, engine
-from src.routers import admin, auth, cart, checkout, coupons, orders, products, profile, reviews
+from src.routers import admin, auth, cart, checkout, coupons, orders, products, profile, reviews, ssrf
 
 
 app = FastAPI(title="Security Lab")
@@ -17,6 +17,7 @@ app.include_router(orders.router)
 app.include_router(profile.router)
 app.include_router(admin.router)
 app.include_router(reviews.router)
+app.include_router(ssrf.router)
 
 
 @app.on_event("startup")

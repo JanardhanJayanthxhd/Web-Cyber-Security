@@ -60,3 +60,14 @@ def test_reviews_can_be_created_and_read(client, auth_headers):
     reviews = client.get(f"/reviews/product/{product_id}")
     assert reviews.status_code == 200
     assert reviews.json()[0]["body"] == "A safe review"
+
+
+def test_profile_updates_allow_only_expected_fields(client, auth_headers):
+    response = client.patch(
+        "/profile",
+        headers=auth_headers,
+        json={"display_name": "Safe Name", "is_admin": True},
+    )
+    assert response.status_code == 200
+    profile = client.get("/profile", headers=auth_headers)
+    assert profile.json()["display_name"] == "Safe Name"
