@@ -1,11 +1,10 @@
-from pathlib import Path
-
-
 def test_failed_authentication_is_recorded_for_alerting(client):
-    log_path = Path("data/security.log")
     client.post(
         "/auth/login",
-        json={"username": "alerting-user", "password": "WrongPassword!"},
+        json={"username": "unique-alerting-user", "password": "WrongPassword!"},
     )
+    from pathlib import Path
+
+    log_path = Path("data/security.log")
     assert log_path.exists()
-    assert "Authentication failed" in log_path.read_text()
+    assert "unique-alerting-user" in log_path.read_text()
