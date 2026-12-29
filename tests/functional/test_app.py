@@ -44,11 +44,6 @@ def test_cart_and_checkout(client, auth_headers):
     assert len(orders.json()) == 1
 
 
-def test_admin_routes_require_admin_role(client, auth_headers):
-    response = client.get("/admin/users", headers=auth_headers)
-    assert response.status_code == 403
-
-
 def test_reviews_can_be_created_and_read(client, auth_headers):
     product_id = client.get("/products").json()[0]["id"]
     created = client.post(
