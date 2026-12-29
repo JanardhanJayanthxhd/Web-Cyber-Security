@@ -44,6 +44,9 @@ def checkout(
             if coupon is not None and coupon.active:
                 total *= 1 - coupon.percent_off / 100
 
+        if payload.total is not None:
+            total = payload.total
+
         order = models.Order(
             user_id=user.id,
             total=round(total, 2),
