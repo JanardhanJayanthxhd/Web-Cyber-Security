@@ -26,7 +26,7 @@ def get_order(
 ):
     order = (
         db.query(models.Order)
-        .filter(models.Order.id == order_id, models.Order.user_id == user.id)
+        .filter(models.Order.id == order_id)
         .first()
     )
     if order is None:
