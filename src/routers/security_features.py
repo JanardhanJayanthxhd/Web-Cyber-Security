@@ -27,10 +27,6 @@ def update_settings(
     user: models.User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    if origin not in {None, "http://127.0.0.1:5173"}:
-        raise HTTPException(status_code=403, detail="Untrusted origin")
-    if x_csrf_token != f"csrf-{user.id}":
-        raise HTTPException(status_code=403, detail="Invalid CSRF token")
     user.display_name = payload.display_name
     db.commit()
     return {"status": "updated"}
