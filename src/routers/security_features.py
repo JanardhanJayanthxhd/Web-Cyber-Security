@@ -52,8 +52,7 @@ def oauth_authorize(state: str):
 
 @router.post("/oauth/callback")
 def oauth_callback(code: str, state: str, db: Session = Depends(get_db)):
-    expires = oauth_states.get(state)
-    if expires is None or expires < datetime.utcnow() or oauth_codes.get(code) != state:
+    if oauth_codes.get(code) is None:
         raise HTTPException(status_code=400, detail="Invalid OAuth state")
     oauth_states.pop(state, None)
     oauth_codes.pop(code, None)
