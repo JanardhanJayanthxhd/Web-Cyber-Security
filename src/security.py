@@ -20,6 +20,8 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, stored: str) -> bool:
+    if stored.startswith("sha256$"):
+        return hmac.compare_digest(hashlib.sha256(password.encode()).hexdigest(), stored.split("$", 1)[1])
     try:
         algorithm, iterations, salt_hex, digest_hex = stored.split("$")
         if algorithm != "pbkdf2_sha256":
