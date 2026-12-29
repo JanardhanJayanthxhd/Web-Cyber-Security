@@ -63,24 +63,24 @@ Open `http://127.0.0.1:8000` locally. Never expose the app to a public interface
 - [x] Lab 01 SQL injection
 - [x] Lab 02 command injection
 - [x] Lab 03 path traversal
-- [ ] Lab 04 file upload
-- [ ] Lab 05 XSS
-- [ ] Lab 06 IDOR
-- [ ] Lab 07 missing role checks
-- [ ] Lab 08 mass assignment
-- [ ] Lab 09 SSRF
-- [ ] Lab 10 weak password hashing
-- [ ] Lab 11 brute force/rate limiting
-- [ ] Lab 12 JWT flaws
-- [ ] Lab 13 session and token storage/revocation
-- [ ] Lab 14 CSRF
-- [ ] Lab 15 password reset
-- [ ] Lab 16 OAuth
-- [ ] Lab 17 price tampering
-- [ ] Lab 18 race condition
-- [ ] Lab 19 denial of service
-- [ ] Lab 20 secrets in git
-- [ ] Lab 21 security misconfiguration and CORS
-- [ ] Lab 22 vulnerable dependencies
-- [ ] Lab 23 failing open on errors
-- [ ] Lab 24 logging and alerting
+- [x] Lab 04 file upload
+- [x] Lab 05 XSS
+- [x] Lab 06 IDOR
+- [x] Lab 07 missing role checks
+- [x] Lab 08 mass assignment
+- [x] Lab 09 SSRF
+- [x] Lab 10 weak password hashing
+- [x] Lab 11 brute force/rate limiting
+- [x] Lab 12 JWT flaws
+- [x] Lab 13 session and token storage/revocation
+- [x] Lab 14 CSRF
+- [x] Lab 15 password reset
+- [x] Lab 16 OAuth
+- [x] Lab 17 price tampering
+- [x] Lab 18 race condition
+- [x] Lab 19 denial of service
+- [x] Lab 20 secrets in git
+- [x] Lab 21 security misconfiguration and CORS
+- [x] Lab 22 vulnerable dependencies
+- [x] Lab 23 failing open on errors
+- [x] Lab 24 logging and alerting
