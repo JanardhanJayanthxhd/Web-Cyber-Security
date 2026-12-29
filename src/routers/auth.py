@@ -83,7 +83,6 @@ def login(payload: Credentials, db: Session = Depends(get_db)):
         raise HTTPException(status_code=429, detail="Too many attempts")
     user = crud.get_user(db, payload.username)
     if user is None or not verify_password(payload.password, user.password_hash):
-        security_log.info("Authentication failed for %s", payload.username)
         failed_logins[payload.username] = attempts + 1
         raise HTTPException(status_code=401, detail="Invalid credentials")
     failed_logins.pop(payload.username, None)
