@@ -60,9 +60,9 @@ Open `http://127.0.0.1:8000` locally. Never expose the app to a public interface
 
 ## Progress
 
-- [ ] Lab 01 SQL injection
-- [ ] Lab 02 command injection
-- [ ] Lab 03 path traversal
+- [x] Lab 01 SQL injection
+- [x] Lab 02 command injection
+- [x] Lab 03 path traversal
 - [ ] Lab 04 file upload
 - [ ] Lab 05 XSS
 - [ ] Lab 06 IDOR
