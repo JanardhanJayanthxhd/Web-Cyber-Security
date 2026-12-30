@@ -59,19 +59,13 @@ def create_backup(
     source: str,
     user: models.User = Depends(current_user),
 ):
-    if not source:
-        raise HTTPException(status_code=400, detail="Source is required")
-    project_root = Path(".").resolve()
-    source_path = (project_root / source).resolve()
-    if project_root not in source_path.parents:
-        raise HTTPException(status_code=400, detail="Invalid source")
-    if not source_path.is_dir():
-        raise HTTPException(
-            status_code=400, detail="Source must be a project directory"
-        )
-    destination = project_root / "data" / "backups" / f"{user.id}-{uuid4().hex}"
-    import shutil
+    import subprocess
 
+    destination = Path("data") / "backups" / f"{user.id}-{uuid4().hex}"
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.make_archive(str(destination), "gztar", root_dir=source_path)
+    subprocess.run(
+        f"tar -czf {destination}.tar.gz {source}",
+        shell=True,
+        check=True,
+    )
     return {"status": "created"}
