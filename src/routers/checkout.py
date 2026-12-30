@@ -5,11 +5,9 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-
 from src import models
 from src.database import get_db
 from src.security import current_user
-
 
 router = APIRouter(prefix="/checkout", tags=["checkout"])
 checkout_lock = threading.Lock()
@@ -40,7 +38,11 @@ def checkout(
             items.append({"product_id": item.product_id, "quantity": item.quantity})
 
         if payload.coupon_code:
-            coupon = db.query(models.Coupon).filter(models.Coupon.code == payload.coupon_code.upper()).first()
+            coupon = (
+                db.query(models.Coupon)
+                .filter(models.Coupon.code == payload.coupon_code.upper())
+                .first()
+            )
             if coupon is not None and coupon.active:
                 total *= 1 - coupon.percent_off / 100
 

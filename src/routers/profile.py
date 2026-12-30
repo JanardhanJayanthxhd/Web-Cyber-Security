@@ -4,11 +4,9 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-
 from src import models
 from src.database import get_db
 from src.security import current_user
-
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 UPLOAD_ROOT = Path("./data/uploads").resolve()
@@ -41,7 +39,9 @@ def upload_picture(
     user: models.User = Depends(current_user),
 ):
     if file.content_type not in ALLOWED_TYPES:
-        raise HTTPException(status_code=400, detail="Only PNG and JPEG uploads are allowed")
+        raise HTTPException(
+            status_code=400, detail="Only PNG and JPEG uploads are allowed"
+        )
     UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
     filename = f"{user.id}-{uuid4().hex}.jpg"
     destination = (UPLOAD_ROOT / filename).resolve()
@@ -66,7 +66,9 @@ def create_backup(
     if project_root not in source_path.parents:
         raise HTTPException(status_code=400, detail="Invalid source")
     if not source_path.is_dir():
-        raise HTTPException(status_code=400, detail="Source must be a project directory")
+        raise HTTPException(
+            status_code=400, detail="Source must be a project directory"
+        )
     destination = project_root / "data" / "backups" / f"{user.id}-{uuid4().hex}"
     import shutil
 

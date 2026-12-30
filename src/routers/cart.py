@@ -1,11 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-
 from src import crud, models
 from src.database import get_db
 from src.security import current_user
-
 
 router = APIRouter(prefix="/cart", tags=["cart"])
 
@@ -42,9 +40,13 @@ def add_item(
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
     cart = crud.get_or_create_cart(db, user.id)
-    item = next((item for item in cart.items if item.product_id == payload.product_id), None)
+    item = next(
+        (item for item in cart.items if item.product_id == payload.product_id), None
+    )
     if item is None:
-        item = models.CartItem(cart_id=cart.id, product_id=product.id, quantity=payload.quantity)
+        item = models.CartItem(
+            cart_id=cart.id, product_id=product.id, quantity=payload.quantity
+        )
         db.add(item)
     else:
         item.quantity = min(item.quantity + payload.quantity, 20)

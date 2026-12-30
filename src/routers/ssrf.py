@@ -3,7 +3,6 @@ from urllib.parse import urlparse
 import httpx
 from fastapi import APIRouter, HTTPException
 
-
 router = APIRouter(prefix="/ssrf", tags=["ssrf"])
 
 
@@ -11,11 +10,15 @@ router = APIRouter(prefix="/ssrf", tags=["ssrf"])
 def preview(url: str):
     parsed = urlparse(url)
     if parsed.scheme != "http" or parsed.hostname != "127.0.0.1":
-        raise HTTPException(status_code=400, detail="Only local HTTP preview URLs are allowed")
+        raise HTTPException(
+            status_code=400, detail="Only local HTTP preview URLs are allowed"
+        )
     if parsed.port is None or parsed.port < 1024:
         raise HTTPException(status_code=400, detail="Invalid local preview port")
     if parsed.path not in {"", "/"}:
-        raise HTTPException(status_code=400, detail="Only the local preview root is allowed")
+        raise HTTPException(
+            status_code=400, detail="Only the local preview root is allowed"
+        )
 
     try:
         response = httpx.get(url, timeout=1.0)

@@ -1,7 +1,10 @@
-from pathlib import Path
+import subprocess
 
 
 def test_dependencies_use_supported_pinned_versions():
-    requirements = Path("requirements.txt").read_text()
-    assert "fastapi==0.110.0" not in requirements
-    assert "uvicorn==0.27.0" not in requirements
+    result = subprocess.run(
+        ["python", "-m", "pip_audit", "-r", "requirements.txt"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

@@ -4,7 +4,6 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-
 DATA_DIR = Path(os.getenv("SECURITY_LAB_DATA_DIR", "./data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DATABASE_URL = f"sqlite:///{(DATA_DIR / 'shop.db').resolve()}"

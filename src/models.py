@@ -1,7 +1,17 @@
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.orm import relationship
 
 from .database import Base
+
 
 class User(Base):
     __tablename__ = "users"
@@ -12,7 +22,9 @@ class User(Base):
     is_admin = Column(Boolean, nullable=False, default=False)
     display_name = Column(String(120), nullable=False, default="")
 
-    sessions = relationship("Session", back_populates="user", cascade="all, delete-orphan")
+    sessions = relationship(
+        "Session", back_populates="user", cascade="all, delete-orphan"
+    )
     orders = relationship("Order", back_populates="user")
     cart = relationship("Cart", back_populates="user", uselist=False)
 
@@ -25,6 +37,7 @@ class Session(Base):
     expires_at = Column(DateTime, nullable=False)
 
     user = relationship("User", back_populates="sessions")
+
 
 class Product(Base):
     __tablename__ = "products"
@@ -41,7 +54,9 @@ class Cart(Base):
 
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id"), unique=True, nullable=False)
-    items = relationship("CartItem", back_populates="cart", cascade="all, delete-orphan")
+    items = relationship(
+        "CartItem", back_populates="cart", cascade="all, delete-orphan"
+    )
     user = relationship("User", back_populates="cart")
 
 
@@ -63,6 +78,7 @@ class Coupon(Base):
     code = Column(String(40), primary_key=True)
     percent_off = Column(Integer, nullable=False)
     active = Column(Boolean, nullable=False, default=True)
+
 
 class Order(Base):
     __tablename__ = "orders"
@@ -92,7 +108,3 @@ class Review(Base):
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     body = Column(Text, nullable=False)
-    id = Column(Integer, primary_key=True)
-    user_id = Column(Integer, nullable=False)
-    items = Column(String)  # JSON string of cart items
-    updated_at = Column(String)  # ISO format timestamp

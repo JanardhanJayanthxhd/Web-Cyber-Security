@@ -3,22 +3,22 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 from datetime import datetime, timedelta
-from secrets import token_urlsafe
 from pathlib import Path
+from secrets import token_urlsafe
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-
 from src import crud, models
 from src.database import get_db
-from src.security import create_session, hash_password, verify_password
-
+from src.security import bearer, create_session, current_user, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 failed_logins = {}
-JWT_SECRET = "lab-only-fixed-secret"
+JWT_SECRET = os.getenv("SECURITY_LAB_JWT_SECRET")
 security_log = logging.getLogger("security-lab")
 Path("data").mkdir(parents=True, exist_ok=True)
 security_log.addHandler(logging.FileHandler("data/security.log"))
@@ -40,20 +40,32 @@ class ResetConfirm(BaseModel):
 
 
 def jwt_encode(payload):
-    header = base64.urlsafe_b64encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode()).rstrip(b"=").decode()
+    header = (
+        base64.urlsafe_b64encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
+        .rstrip(b"=")
+        .decode()
+    )
     body = base64.urlsafe_b64encode(json.dumps(payload).encode()).rstrip(b"=").decode()
-    signature = hmac.new(JWT_SECRET.encode(), f"{header}.{body}".encode(), hashlib.sha256).digest()
-    return f"{header}.{body}.{base64.urlsafe_b64encode(signature).rstrip(b'=').decode()}"
+    signature = hmac.new(
+        JWT_SECRET.encode(), f"{header}.{body}".encode(), hashlib.sha256
+    ).digest()
+    return (
+        f"{header}.{body}.{base64.urlsafe_b64encode(signature).rstrip(b'=').decode()}"
+    )
 
 
 def jwt_decode(token):
+    if not JWT_SECRET:
+        raise RuntimeError("SECURITY_LAB_JWT_SECRET is required")
     try:
         header_part, body_part, signature_part = token.split(".")
         header = json.loads(base64.urlsafe_b64decode(header_part + "=="))
         if header.get("alg") != "HS256":
             raise ValueError
         signature = base64.urlsafe_b64decode(signature_part + "==")
-        expected = hmac.new(JWT_SECRET.encode(), f"{header_part}.{body_part}".encode(), hashlib.sha256).digest()
+        expected = hmac.new(
+            JWT_SECRET.encode(), f"{header_part}.{body_part}".encode(), hashlib.sha256
+        ).digest()
         if not hmac.compare_digest(signature, expected):
             raise ValueError
         return json.loads(base64.urlsafe_b64decode(body_part + "=="))
@@ -87,15 +99,33 @@ def login(payload: Credentials, db: Session = Depends(get_db)):
         failed_logins[payload.username] = attempts + 1
         raise HTTPException(status_code=401, detail="Invalid credentials")
     failed_logins.pop(payload.username, None)
-    return {"access_token": create_session(db, user), "token_type": "bearer"}
+    token = create_session(db, user)
+    return {"access_token": token, "token_type": "bearer"}
+
+
+@router.post("/cookie/login")
+def cookie_login(payload: Credentials, response: Response, db: Session = Depends(get_db)):
+    user = crud.get_user(db, payload.username)
+    if user is None or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    token = create_session(db, user)
+    response.set_cookie(
+        "session",
+        token,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        max_age=28800,
+    )
+    return {"status": "logged in"}
 
 
 @router.post("/logout")
 def logout(
-    token: str,
+    user: models.User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    db.query(models.Session).filter(models.Session.token == token).delete()
+    db.query(models.Session).filter(models.Session.user_id == user.id).delete()
     db.commit()
     return {"status": "logged out"}
 
@@ -105,11 +135,16 @@ def jwt_login(payload: Credentials, db: Session = Depends(get_db)):
     user = crud.get_user(db, payload.username)
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    return {"access_token": jwt_encode({"sub": str(user.id), "exp": int(datetime.utcnow().timestamp()) + 3600})}
+    return {
+        "access_token": jwt_encode(
+            {"sub": str(user.id), "exp": int(datetime.utcnow().timestamp()) + 3600}
+        )
+    }
 
 
 @router.get("/jwt/me")
-def jwt_me(token: str):
+def jwt_me(credentials: HTTPAuthorizationCredentials = Depends(bearer)):
+    token = credentials.credentials
     payload = jwt_decode(token)
     if payload.get("exp", 0) < int(datetime.utcnow().timestamp()):
         raise HTTPException(status_code=401, detail="Expired token")

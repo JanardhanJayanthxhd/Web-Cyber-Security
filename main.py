@@ -1,7 +1,9 @@
 import os
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from src import models
 from src.database import Base, engine
@@ -27,6 +29,10 @@ app.include_router(reviews.router)
 app.include_router(ssrf.router)
 app.include_router(security_features.router)
 
+frontend_dist = Path(__file__).resolve().parent / "frontend" / "dist"
+if frontend_dist.is_dir():
+    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
+
 
 @app.on_event("startup")
 def startup():
@@ -49,6 +55,16 @@ def seed_database():
             )
         if db.query(models.Coupon).count() == 0:
             db.add(models.Coupon(code="WELCOME10", percent_off=10, active=True))
+        for username in ("alice", "bob"):
+            if db.query(models.User).filter(models.User.username == username).first() is None:
+                db.add(
+                    models.User(
+                        username=username,
+                        password_hash=hash_password("Shopper!Pass123"),
+                        display_name=username.title(),
+                        is_admin=False,
+                    )
+                )
         if db.query(models.User).filter(models.User.username == "admin").first() is None:
             db.add(
                 models.User(

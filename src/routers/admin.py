@@ -1,10 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-
 from src import models
 from src.database import get_db
 from src.security import admin_user
-
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -29,4 +27,7 @@ def list_users(
     admin: models.User = Depends(admin_user),
     db: Session = Depends(get_db),
 ):
-    return [{"id": user.id, "username": user.username, "is_admin": user.is_admin} for user in db.query(models.User).all()]
+    return [
+        {"id": user.id, "username": user.username, "is_admin": user.is_admin}
+        for user in db.query(models.User).all()
+    ]

@@ -1,9 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-
 from src import models
 from src.database import get_db
-
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -32,4 +30,7 @@ def list_products(
 def bulk_products(limit: int = 100, db: Session = Depends(get_db)):
     if limit < 1 or limit > 100:
         raise HTTPException(status_code=400, detail="Limit must be between 1 and 100")
-    return [{"id": product.id, "name": product.name} for product in db.query(models.Product).limit(limit).all()]
+    return [
+        {"id": product.id, "name": product.name}
+        for product in db.query(models.Product).limit(limit).all()
+    ]

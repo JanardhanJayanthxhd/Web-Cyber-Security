@@ -17,6 +17,14 @@ python -m pip install -r requirements.txt
 
 The API binds only to `127.0.0.1:8000`. The app refuses to run with another host.
 
+`main` reads `SECURITY_LAB_JWT_SECRET` for JWT signing. Set it before starting:
+
+```bash
+export SECURITY_LAB_JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+```
+
+The seed users are `alice` and `bob`, both with the fake password `Shopper!Pass123`.
+
 Frontend:
 
 ```bash

@@ -1,10 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from src import models
 from src.database import get_db
 from src.security import current_user
-
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -15,7 +13,9 @@ def list_orders(
     db: Session = Depends(get_db),
 ):
     orders = db.query(models.Order).filter(models.Order.user_id == user.id).all()
-    return [{"id": order.id, "total": order.total, "items": order.items} for order in orders]
+    return [
+        {"id": order.id, "total": order.total, "items": order.items} for order in orders
+    ]
 
 
 @router.get("/{order_id}")

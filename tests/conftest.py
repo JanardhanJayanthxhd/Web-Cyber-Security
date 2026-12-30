@@ -1,4 +1,7 @@
 from pathlib import Path
+import os
+
+os.environ.setdefault("SECURITY_LAB_JWT_SECRET", "test-only-jwt-secret")
 
 import pytest
 from fastapi.testclient import TestClient

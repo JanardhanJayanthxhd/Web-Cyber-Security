@@ -3,11 +3,9 @@ from html import escape
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-
 from src import models
 from src.database import get_db
 from src.security import current_user
-
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
 
@@ -36,5 +34,7 @@ def create_review(
 
 @router.get("/product/{product_id}")
 def list_reviews(product_id: int, db: Session = Depends(get_db)):
-    reviews = db.query(models.Review).filter(models.Review.product_id == product_id).all()
+    reviews = (
+        db.query(models.Review).filter(models.Review.product_id == product_id).all()
+    )
     return [{"id": review.id, "body": review.body} for review in reviews]
