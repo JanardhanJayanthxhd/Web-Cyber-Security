@@ -45,8 +45,6 @@ def upload_picture(
     UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
     filename = file.filename or f"{user.id}-{uuid4().hex}.jpg"
     destination = (UPLOAD_ROOT / filename).resolve()
-    if UPLOAD_ROOT not in destination.parents:
-        raise HTTPException(status_code=400, detail="Invalid destination")
     content = file.file.read(1_000_000)
     if len(content) == 1_000_000:
         raise HTTPException(status_code=400, detail="Upload is too large")
