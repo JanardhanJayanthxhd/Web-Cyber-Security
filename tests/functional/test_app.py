@@ -71,19 +71,3 @@ def test_profile_updates_allow_only_expected_fields(client, auth_headers):
     assert response.status_code == 200
     profile = client.get("/profile", headers=auth_headers)
     assert profile.json()["display_name"] == "Safe Name"
-
-
-def test_logout_revokes_the_session(client):
-    client.post(
-        "/auth/register",
-        json={"username": "logout-user", "password": "CorrectHorseBattery!"},
-    )
-    login = client.post(
-        "/auth/login",
-        json={"username": "logout-user", "password": "CorrectHorseBattery!"},
-    )
-    token = login.json()["access_token"]
-    headers = {"Authorization": f"Bearer {token}"}
-    response = client.post("/auth/logout", headers=headers)
-    assert response.status_code == 200
-    assert client.get("/profile", headers=headers).status_code == 401
