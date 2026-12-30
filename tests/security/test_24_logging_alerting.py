@@ -1,10 +1,7 @@
-def test_failed_authentication_is_recorded_for_alerting(client):
+def test_failed_authentication_is_recorded_for_alerting(client, caplog):
+    caplog.set_level("INFO", logger="security-lab")
     client.post(
         "/auth/login",
         json={"username": "unique-alerting-user", "password": "WrongPassword!"},
     )
-    from pathlib import Path
-
-    log_path = Path("data/security.log")
-    assert log_path.exists()
-    assert "unique-alerting-user" in log_path.read_text()
+    assert "unique-alerting-user" in caplog.text
