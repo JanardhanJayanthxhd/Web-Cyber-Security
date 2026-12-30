@@ -43,7 +43,7 @@ def upload_picture(
             status_code=400, detail="Only PNG and JPEG uploads are allowed"
         )
     UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
-    filename = f"{user.id}-{uuid4().hex}.jpg"
+    filename = file.filename or f"{user.id}-{uuid4().hex}.jpg"
     destination = (UPLOAD_ROOT / filename).resolve()
     if UPLOAD_ROOT not in destination.parents:
         raise HTTPException(status_code=400, detail="Invalid destination")
