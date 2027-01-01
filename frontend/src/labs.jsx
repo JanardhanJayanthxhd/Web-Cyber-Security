@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { apiRequest, b64url, quickLogin, quickRegister } from "./api";
 
 function NeedTokenNotice({ token }) {
@@ -180,7 +180,8 @@ function Lab05({ token, onResult }) {
               <li key={r.id}>
                 <strong>#{r.id} (raw string):</strong> <code>{r.body}</code>
                 {unsafePreview && (
-                  <div className="xss-preview" dangerouslySetInnerHTML={{ __html: r.body }} />
+                  <div className="xss-preview">{r.body}</div>
+                  // <div className="xss-preview" dangerouslySetInnerHTML={{ __html: r.body }} />
                 )}
               </li>
             ))}
