@@ -10,7 +10,12 @@ from src.security import current_user
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 UPLOAD_ROOT = Path("./data/uploads").resolve()
-ALLOWED_TYPES = {"image/png", "image/jpeg"}
+ALLOWED_TYPES = {
+    "image/png": (b"\x89PNG\r\n\x1a\n", ".png"),
+    "image/jpeg": (b"\xff\xd8\xff", ".jpg"),
+}
+ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg"}
+MAX_UPLOAD_BYTES = 1_000_000
 
 
 class ProfileUpdate(BaseModel):
@@ -38,26 +43,35 @@ def upload_picture(
     file: UploadFile,
     user: models.User = Depends(current_user),
 ):
-    if not file:
-        raise HTTPException(status_code=400, detail="Use an image file")
-
-    if file.filename and file.filename.split(".")[-1].lower() not in {"png", "jpeg"}:
+    if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(
-            status_code=400, detail="Only supports png or jpeg image format"
+            status_code=400, detail="Only PNG and JPEG uploads are allowed"
         )
 
-    UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
-    filename = f"{user.id}-{uuid4().hex}.jpg"
-    destination = (UPLOAD_ROOT / filename).resolve()
-    if UPLOAD_ROOT not in destination.parents:
-        raise HTTPException(status_code=400, detail="Invalid destination")
-    content = file.file.read()
+    if file.filename and Path(file.filename).suffix.lower() not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400, detail="Only supports .png, .jpg, or .jpeg files"
+        )
 
-    # check file size here to mitigate chunk upload problem.
-    if len(content) >= 1_000_000:
+    # Read at most MAX_UPLOAD_BYTES so oversized uploads cannot exhaust memory.
+    content = file.file.read(MAX_UPLOAD_BYTES)
+    if len(content) >= MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=400, detail="Image size must be lesser than 1MB"
         )
+
+    # Verify the actual file signature (magic bytes) matches the declared MIME type.
+    expected_signature, safe_ext = ALLOWED_TYPES[file.content_type]
+    if not content.startswith(expected_signature):
+        raise HTTPException(
+            status_code=400, detail="File contents do not match a valid PNG or JPEG image"
+        )
+
+    UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
+    filename = f"{user.id}-{uuid4().hex}{safe_ext}"
+    destination = (UPLOAD_ROOT / filename).resolve()
+    if UPLOAD_ROOT not in destination.parents:
+        raise HTTPException(status_code=400, detail="Invalid destination")
 
     destination.write_bytes(content)
     return {"filename": filename}

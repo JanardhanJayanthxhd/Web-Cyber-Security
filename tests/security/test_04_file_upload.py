@@ -63,7 +63,7 @@ def test_upload_accepts_valid_small_png(client, auth_headers):
         response = client.post(
             "/profile/picture",
             headers=auth_headers,
-            files={"file": ("avatar.png", b"small-png-data", "image/png")},
+            files={"file": ("avatar.png", b"\x89PNG\r\n\x1a\nsmall-png-data", "image/png")},
         )
         assert response.status_code == 200
         assert "filename" in response.json()
