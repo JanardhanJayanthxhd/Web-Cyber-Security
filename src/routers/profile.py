@@ -38,6 +38,20 @@ def upload_picture(
     file: UploadFile,
     user: models.User = Depends(current_user),
 ):
+    if not file:
+        raise HTTPException(status_code=400, detail="Use an image file")
+
+    if file.filename.split(".")[-1] not in {"png", "jpeg"}:
+        raise HTTPException(
+            status_code=400, detail="Only supports png or jpeg image format"
+        )
+
+    print(f"File size: {file.size}")
+    if file.size >= 1_000_000:
+        raise HTTPException(
+            status_code=400, detail="Image size must be lesser than 1MB"
+        )
+
     UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
     filename = f"{user.id}-{uuid4().hex}.jpg"
     destination = (UPLOAD_ROOT / filename).resolve()
