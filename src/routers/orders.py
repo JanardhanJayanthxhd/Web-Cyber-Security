@@ -26,9 +26,10 @@ def get_order(
 ):
     order = (
         db.query(models.Order)
-        .filter(models.Order.id == order_id)
+        .filter(models.Order.id == order_id, models.Order.user_id == user.id)
         .first()
     )
+
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found")
     return {"id": order.id, "total": order.total, "items": order.items}

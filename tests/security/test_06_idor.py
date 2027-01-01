@@ -27,6 +27,7 @@ def test_other_user_cannot_read_owners_order_by_id(client):
     order_id = _place_order(client, owner_headers)
 
     response = client.get(f"/orders/{order_id}", headers=attacker_headers)
+    print(response.status_code)
     assert response.status_code == 404
 
 
