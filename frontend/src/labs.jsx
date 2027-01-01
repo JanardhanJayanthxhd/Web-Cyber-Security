@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import DOMPurify from 'dompurify';
 import { apiRequest, b64url, quickLogin, quickRegister } from './api';
 
 function NeedTokenNotice({ token }) {
@@ -336,11 +337,13 @@ function Lab05({ token, onResult }) {
     };
 
     const postReview = async (text) => {
+        let cleanedText = DOMPurify.sanitize(text);
+        console.log('cleaned text', cleanedText);
         await onResult(
             apiRequest('/reviews', {
                 method: 'POST',
                 token,
-                body: { product_id: Number(productId), body: text },
+                body: { product_id: Number(productId), body: cleanedText },
             }),
         );
         await loadReviews();
@@ -428,7 +431,6 @@ function Lab05({ token, onResult }) {
                                 <code>{r.body}</code>
                                 {unsafePreview && (
                                     <div className="xss-preview">{r.body}</div>
-                                    // <div className="xss-preview" dangerouslySetInnerHTML={{ __html: r.body }} />
                                 )}
                             </li>
                         ))}
