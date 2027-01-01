@@ -1,34 +1,60 @@
-def test_order_lookup_is_limited_to_the_authenticated_owner(client):
+def _create_user_and_headers(client, username):
     client.post(
         "/auth/register",
-        json={"username": "owner", "password": "CorrectHorseBattery!"},
+        json={"username": username, "password": "CorrectHorseBattery!"},
     )
-    owner_login = client.post(
+    login = client.post(
         "/auth/login",
-        json={"username": "owner", "password": "CorrectHorseBattery!"},
+        json={"username": username, "password": "CorrectHorseBattery!"},
     )
-    owner_headers = {"Authorization": f"Bearer {owner_login.json()['access_token']}"}
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
+
+def _place_order(client, headers):
     product_id = client.get("/products").json()[0]["id"]
     client.post(
         "/cart/items",
-        headers=owner_headers,
+        headers=headers,
         json={"product_id": product_id, "quantity": 1},
     )
-    order = client.post("/checkout", headers=owner_headers, json={})
-    order_id = order.json()["order_id"]
+    return client.post("/checkout", headers=headers, json={}).json()["order_id"]
 
-    client.post(
-        "/auth/register",
-        json={"username": "attacker", "password": "CorrectHorseBattery!"},
-    )
-    attacker_login = client.post(
-        "/auth/login",
-        json={"username": "attacker", "password": "CorrectHorseBattery!"},
-    )
-    attacker_headers = {
-        "Authorization": f"Bearer {attacker_login.json()['access_token']}"
-    }
+
+def test_other_user_cannot_read_owners_order_by_id(client):
+    """Ensure a different authenticated user receives 404 for another user's order."""
+    owner_headers = _create_user_and_headers(client, "idor-owner-1")
+    attacker_headers = _create_user_and_headers(client, "idor-attacker-1")
+    order_id = _place_order(client, owner_headers)
 
     response = client.get(f"/orders/{order_id}", headers=attacker_headers)
     assert response.status_code == 404
+
+
+def test_unauthenticated_user_cannot_read_order(client):
+    """Ensure order lookup requires authentication."""
+    owner_headers = _create_user_and_headers(client, "idor-owner-2")
+    order_id = _place_order(client, owner_headers)
+
+    response = client.get(f"/orders/{order_id}")
+    assert response.status_code == 401
+
+
+def test_order_list_only_returns_own_orders(client):
+    """Ensure listing orders never leaks orders belonging to other users."""
+    owner_headers = _create_user_and_headers(client, "idor-owner-3")
+    other_headers = _create_user_and_headers(client, "idor-other-3")
+    _place_order(client, owner_headers)
+
+    response = client.get("/orders", headers=other_headers)
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_owner_can_read_own_order(client):
+    """Verify the authenticated owner can still fetch their own order."""
+    owner_headers = _create_user_and_headers(client, "idor-owner-4")
+    order_id = _place_order(client, owner_headers)
+
+    response = client.get(f"/orders/{order_id}", headers=owner_headers)
+    assert response.status_code == 200
+    assert response.json()["id"] == order_id
