@@ -41,15 +41,9 @@ def upload_picture(
     if not file:
         raise HTTPException(status_code=400, detail="Use an image file")
 
-    if file.filename.split(".")[-1] not in {"png", "jpeg"}:
+    if file.filename and file.filename.split(".")[-1].lower() not in {"png", "jpeg"}:
         raise HTTPException(
             status_code=400, detail="Only supports png or jpeg image format"
-        )
-
-    print(f"File size: {file.size}")
-    if file.size >= 1_000_000:
-        raise HTTPException(
-            status_code=400, detail="Image size must be lesser than 1MB"
         )
 
     UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
@@ -58,6 +52,13 @@ def upload_picture(
     if UPLOAD_ROOT not in destination.parents:
         raise HTTPException(status_code=400, detail="Invalid destination")
     content = file.file.read()
+
+    # check file size here to mitigate chunk upload problem.
+    if len(content) >= 1_000_000:
+        raise HTTPException(
+            status_code=400, detail="Image size must be lesser than 1MB"
+        )
+
     destination.write_bytes(content)
     return {"filename": filename}
 
