@@ -59,13 +59,28 @@ def create_backup(
     source: str,
     user: models.User = Depends(current_user),
 ):
+    if source is None:
+        raise HTTPException(status_code=400, detail="source is Required")
+
+    project_root = Path.cwd()
+    source_path = (project_root / source).resolve()
+
+    if project_root not in source_path.parents:
+        raise HTTPException(status_code=400, detail="Invalid Source")
+
+    if not source_path.is_dir():
+        raise HTTPException(
+            status_code=400, detail="source must be a project directory"
+        )
+
     import subprocess
 
-    destination = Path("data") / "backups" / f"{user.id}-{uuid4().hex}"
+    destination = project_root / "data" / "backups" / f"{user.id}-{uuid4().hex}"
     destination.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        f"tar -czf {destination}.tar.gz {source}",
-        shell=True,
+        ["tar", "-czf", f"{destination}.tar.gz", "-C", str(source), "-", "."],
+        capture_output=False,
+        shell=False,
         check=True,
     )
     return {"status": "created"}
