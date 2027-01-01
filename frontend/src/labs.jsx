@@ -337,13 +337,12 @@ function Lab05({ token, onResult }) {
     };
 
     const postReview = async (text) => {
-        let cleanedText = DOMPurify.sanitize(text);
         console.log('cleaned text', cleanedText);
         await onResult(
             apiRequest('/reviews', {
                 method: 'POST',
                 token,
-                body: { product_id: Number(productId), body: cleanedText },
+                body: { product_id: Number(productId), body: text },
             }),
         );
         await loadReviews();
@@ -430,7 +429,12 @@ function Lab05({ token, onResult }) {
                                 <strong>#{r.id} (raw string):</strong>{' '}
                                 <code>{r.body}</code>
                                 {unsafePreview && (
-                                    <div className="xss-preview">{r.body}</div>
+                                    <div
+                                        className="xss-preview"
+                                        dangerouslySetInnerHTML={{
+                                            __html: DOMPurify.sanitize(r.body),
+                                        }}
+                                    ></div>
                                 )}
                             </li>
                         ))}

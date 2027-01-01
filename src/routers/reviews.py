@@ -1,3 +1,5 @@
+from html import escape
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -22,7 +24,7 @@ def create_review(
     review = models.Review(
         product_id=payload.product_id,
         user_id=user.id,
-        body=payload.body,
+        body=escape(payload.body),
     )
     db.add(review)
     db.commit()
